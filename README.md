@@ -228,41 +228,32 @@ With no controller attached the plugin does nothing: XInput reports connection s
 
 ## PadChat
 
-Send chat shortcuts from the pad, the way PSO GameCube did. Hold **RB** and press a D-pad direction:
+Send chat from the pad, the way PSO GameCube did. Hold **RB** and press a D-pad direction:
 
-| Chord | Shortcut | Corellia default |
-|---|---|---|
-| RB + Up | 13 | `$openbank` |
-| RB + Right | 14 | `$what` |
-| RB + Down | 15 | `$bank toggle` |
-| RB + Left | 16 | `$killcount` |
-
-A second chord, **LB** + D-pad, sends fixed text from `widescreen.cfg` instead of a shortcut slot
-(all 16 slots are already taken by F1-F12 and the RB chord):
-
-| Chord | Corellia default |
+| Chord | Sends (Corellia default) |
 |---|---|
-| LB + Up | `$openshop` (the tool shop, anywhere in a game) |
-| LB + Down | `$opentekker` (the tekker, anywhere in a game) |
-| LB + Left / Right | unset |
+| RB + Up | `$openbank`: the bank, anywhere in a game |
+| RB + Right | `$opentekker`: the tekker, anywhere in a game |
+| RB + Down | `$bank toggle`: switch between the shared bank and your own |
+| RB + Left | `$openshop`: the tool shop, anywhere in a game |
 
-If both modifiers are held, the RB chord wins.
+A second chord, **LB** + D-pad, is wired up but sends nothing by default.
 
-Blue Burst's pad cannot send chat shortcuts at all (its Pad Button Config has no chat action), and
-nothing sends shortcuts 13-16 — F1-F12 cover 1-12. Text shortcuts go out as ordinary chat, so a
-shortcut holding a server command runs it: this is how pad-only and Steam Deck players reach chat
-commands. The defaults come from the server (newserv `BBDefaultChatShortcuts`), which fills only
-*empty* slots; players can change any slot on the main menu's Shortcut screen, including to a Word
-Select phrase or a Symbol Chat.
+Blue Burst's pad cannot send chat at all (its Pad Button Config has no chat action, and its only
+text input is Word Select), so server chat commands were keyboard-only. The text is sent as
+ordinary chat, so a command in it runs. It is set in `widescreen.cfg`, not in the character's chat
+shortcuts, which are left alone (F1-F12 send shortcuts 1-12 as before). An earlier version sent
+shortcuts 13-16 from the RB chord; that tied the pad to those slots.
 
 The chord runs right after the client's own F-key handler and passes the same checks (no menu, no
 chat window, a local player), stands down while the Start menu is open, and goes through the
 client's chat cooldown. Buttons are read from the client's own decoded pad, so any pad the game can
-use works, DualSense included.
+use works, DualSense and Steam Deck included.
 
 | Setting (`widescreen.cfg`) | Default | |
 |---|---|---|
-| `PadChat` | `1` | `0` turns the chord off |
-| `PadChatModifier` | `0x20` | pad bit(s) to hold: `0x20` RB, `0x10` LB, `0x100` Back |
-| `PadChatTextModifier` | `0x10` | the text chord's modifier; `0` turns it off |
-| `PadChatTextUp`, `PadChatTextRight`, `PadChatTextDown`, `PadChatTextLeft` | `$openshop`, empty, `$opentekker`, empty | text to send (ASCII, up to 79 characters); empty sends nothing |
+| `PadChat` | `1` | `0` turns both chords off |
+| `PadChatModifier` | `0x20` | first chord's pad bit(s): `0x20` RB, `0x10` LB, `0x100` Back |
+| `PadChatUp`, `PadChatRight`, `PadChatDown`, `PadChatLeft` | see the table above | text to send (ASCII, up to 79 characters); empty sends nothing |
+| `PadChatAltModifier` | `0x10` | second chord's pad bit(s); `0` turns it off |
+| `PadChatAltUp`, `PadChatAltRight`, `PadChatAltDown`, `PadChatAltLeft` | empty | as above |

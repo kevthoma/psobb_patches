@@ -1,20 +1,16 @@
-// PadChat 1.25.13 (59NL) -- send chat shortcuts from the pad, the way PSO GameCube did.
+// PadChat 1.25.13 (59NL) -- send chat text from the pad, the way PSO GameCube did.
 //
-// Blue Burst keeps 16 chat shortcuts per character (Main menu -> Shortcut; each is text, a Word
-// Select phrase or a Symbol Chat). On a keyboard, F1-F12 send shortcuts 1-12 (with Function Key
-// Setting on Chat Shortcuts, or Shift+F1-F12 otherwise). The pad has no way to send them: BB's Pad
-// Button Config only stores 4 axes and 13 buttons, and none of those is a chat action. Shortcuts
-// 13-16 cannot be sent by anything at all.
+// The Blue Burst pad cannot send chat at all: its Pad Button Config only stores 4 axes and 13
+// buttons, none of them a chat action, and its only text input is Word Select. So server chat
+// commands ($openbank, ...) were keyboard-only.
 //
-// This plugin adds a chord: hold the modifier (default RB) and press a D-pad direction to send
-//   Up = shortcut 13, Right = 14, Down = 15, Left = 16.
-// Text shortcuts go out as ordinary chat, so a shortcut holding a server command ($openbank, $save,
-// ...) runs that command -- which is what makes server chat commands usable on a pad.
-//
-// A second chord, LB + D-pad by default, sends fixed text from widescreen.cfg instead of a shortcut
-// slot (all 16 slots are spoken for: F1-F12 and the RB chord). Corellia's defaults are
-//   Up = $openshop (the tool shop, anywhere in a game), Down = $opentekker; Left and Right unset.
-// If both modifiers are held, the shortcut chord wins.
+// This plugin adds two chords. Hold a modifier and press a D-pad direction to send that
+// direction's text, configured in widescreen.cfg. Corellia's defaults:
+//   RB + Up = $openbank, Right = $opentekker, Down = $bank toggle, Left = $openshop
+//   LB + D-pad: unset (available for later)
+// The text is sent as ordinary chat, so a server command in it runs. If both modifiers are held,
+// the RB chord wins. The character's 16 chat shortcuts (F1-F12 send 1-12) are left alone: an
+// earlier version sent shortcuts 13-16 from the RB chord, which tied the pad to those slots.
 //
 // How (all addresses 59NL):
 // - The client runs its F-key handler, handle_chat_shortcuts (0x00713D40), once per frame from a
@@ -25,26 +21,24 @@
 //   window at +0x20 not visible (0x00730F5C), a local player (get_player_object 0x0068D5A8 with the
 //   local client id at 0x00A9C4F4), and no menu open on that player (0x00689410). We also stand
 //   down while the Start menu is up ([0x00A97F44] != 0, the same signal the camera plugin uses).
-// - use_chat_shortcut(index) (0x0077D6D0, cdecl, index 0-15) is what F1-F12 call with 0-11. It
-//   reads the slot ([0x00A95DF8] + ... + index * 0xA4) and sends it through the client's chat
-//   cooldown, so a held chord cannot spam.
-// - The text chord builds its own type-1 (text) shortcut entry and passes it to the body of
-//   use_chat_shortcut, 0x0077D6E4 ([cdecl](entry*)), which is what 0x0077D6D0 runs once it has
-//   looked the slot up: the same cooldown check, then the same text/word select/symbol dispatch.
-//   So fixed text behaves exactly like a text shortcut, cooldown included.
+// - Each direction's text is held as a type-1 (text) chat shortcut entry, the client's own 0xA4-byte
+//   layout, and passed to 0x0077D6E4 ([cdecl](entry*)): the body of use_chat_shortcut (0x0077D6D0,
+//   what F1-F12 call) after it has looked the slot up. It applies the client's chat cooldown, so a
+//   held chord cannot spam, then sends the text exactly as a text shortcut would be sent.
 // - Buttons come from the client's own decoded pad record (0x00AAE770, +0x34 = buttons held),
 //   which works for every pad the game itself can use -- including the DualSense, which XInput
 //   cannot see. Bits measured in game: D-pad Up/Down/Left/Right 0x10000/0x20000/0x40000/0x80000,
 //   LB 0x10, RB 0x20, Back 0x100, L3 0x400, R3 0x800.
 //
 // widescreen.cfg (next to psobb.exe), read once at startup:
-//   PadChat         = 1      0 turns the chord off (the hook stays in place and does nothing)
-//   PadChatModifier = 0x20   pad bit(s) to hold; all of them must be held. 0x20 = RB, 0x10 = LB.
-//   PadChatTextModifier = 0x10   the text chord's modifier (0 turns it off)
-//   PadChatTextUp    = $openshop       text for modifier + Up (empty = nothing; up to 79 characters,
-//   PadChatTextRight =                 ASCII)
-//   PadChatTextDown  = $opentekker
-//   PadChatTextLeft  =
+//   PadChat            = 1      0 turns both chords off (the hook stays in place and does nothing)
+//   PadChatModifier    = 0x20   first chord's pad bit(s); all must be held. 0x20 = RB, 0x10 = LB.
+//   PadChatUp          = $openbank      text for each direction: ASCII, up to 79 characters;
+//   PadChatRight       = $opentekker    empty sends nothing
+//   PadChatDown        = $bank toggle
+//   PadChatLeft        = $openshop
+//   PadChatAltModifier = 0x10   second chord's pad bit(s); 0 turns it off
+//   PadChatAltUp, PadChatAltRight, PadChatAltDown, PadChatAltLeft   (all empty by default)
 
 #define WINVER 0x0501
 #define _WIN32_WINNT 0x0501
@@ -61,7 +55,6 @@
 #define ADDR_WINDOW_VISIBLE   0x00730F5C   // [thiscall](Window*) -> BOOL
 #define ADDR_GET_PLAYER       0x0068D5A8   // [cdecl](client_id) -> TObjPlayer*
 #define ADDR_MENU_OPEN        0x00689410   // [thiscall](TObjPlayer*) -> BOOL
-#define ADDR_USE_SHORTCUT     0x0077D6D0   // [cdecl](index 0-15) -> void
 #define ADDR_SEND_SHORTCUT    0x0077D6E4   // [cdecl](const ShortcutEntry*) -> BOOL (sent)
 #define ADDR_LOCAL_CLIENT_ID  0x00A9C4F4   // dword
 #define ADDR_MENU_VIEW        0x00A97F44   // dword: nonzero while the Start menu is up
@@ -78,7 +71,6 @@
 typedef BOOL  (__fastcall *window_visible_fn)(void* window, void* unused_edx);
 typedef BOOL  (__fastcall *menu_open_fn)(void* player, void* unused_edx);
 typedef void* (__cdecl *get_player_fn)(DWORD client_id);
-typedef void  (__cdecl *use_shortcut_fn)(int index);
 typedef BOOL  (__cdecl *send_shortcut_fn)(const void* entry);
 
 // The client's chat shortcut entry: 0xA4 bytes, u32 type (1 = text) then 0x50 UTF-16 characters.
@@ -90,8 +82,9 @@ typedef struct {
 static int   g_enabled = 1;
 static DWORD g_modifier = 0x20;           // RB (easier to reach than LB, per play-test)
 static DWORD g_prev_held = 0;
-static DWORD g_text_modifier = 0x10;      // LB
-static ShortcutEntry g_text[4];           // Up, Right, Down, Left; type 0 = unset
+static DWORD g_alt_modifier = 0x10;       // LB
+static ShortcutEntry g_text[4];           // RB chord: Up, Right, Down, Left; type 0 = unset
+static ShortcutEntry g_alt_text[4];       // LB chord, same order
 
 // ---------------------------------------------------------------------------
 // Config: a minimal key=value reader for widescreen.cfg (this plugin links no CRT).
@@ -201,11 +194,15 @@ static void load_config(void) {
 
   g_enabled  = cfg_int(buf, got, "PadChat", g_enabled) ? 1 : 0;
   g_modifier = (DWORD)cfg_int(buf, got, "PadChatModifier", (int)g_modifier);
-  g_text_modifier = (DWORD)cfg_int(buf, got, "PadChatTextModifier", (int)g_text_modifier);
-  cfg_text(buf, got, "PadChatTextUp",    "$openshop",   &g_text[0]);
-  cfg_text(buf, got, "PadChatTextRight", "",            &g_text[1]);
-  cfg_text(buf, got, "PadChatTextDown",  "$opentekker", &g_text[2]);
-  cfg_text(buf, got, "PadChatTextLeft",  "",            &g_text[3]);
+  g_alt_modifier = (DWORD)cfg_int(buf, got, "PadChatAltModifier", (int)g_alt_modifier);
+  cfg_text(buf, got, "PadChatUp",       "$openbank",    &g_text[0]);
+  cfg_text(buf, got, "PadChatRight",    "$opentekker",  &g_text[1]);
+  cfg_text(buf, got, "PadChatDown",     "$bank toggle", &g_text[2]);
+  cfg_text(buf, got, "PadChatLeft",     "$openshop",    &g_text[3]);
+  cfg_text(buf, got, "PadChatAltUp",    "", &g_alt_text[0]);
+  cfg_text(buf, got, "PadChatAltRight", "", &g_alt_text[1]);
+  cfg_text(buf, got, "PadChatAltDown",  "", &g_alt_text[2]);
+  cfg_text(buf, got, "PadChatAltLeft",  "", &g_alt_text[3]);
 }
 
 // ---------------------------------------------------------------------------
@@ -214,7 +211,8 @@ static void load_config(void) {
 static void __cdecl pad_chat_frame(BYTE* panel) {
   DWORD held, pressed;
   void* player;
-  int index, use_slots, use_text;
+  int index;
+  ShortcutEntry* texts;
 
   held = *(DWORD*)(ADDR_PAD_RECORD + 0x34);
   pressed = held & ~g_prev_held;           // our own edge: a press is seen exactly once
@@ -222,9 +220,11 @@ static void __cdecl pad_chat_frame(BYTE* panel) {
 
   if (!g_enabled || !(pressed & PAD_DPAD))
     return;
-  use_slots = g_modifier && (held & g_modifier) == g_modifier;
-  use_text = !use_slots && g_text_modifier && (held & g_text_modifier) == g_text_modifier;
-  if (!use_slots && !use_text)
+  if (g_modifier && (held & g_modifier) == g_modifier)
+    texts = g_text;
+  else if (g_alt_modifier && (held & g_alt_modifier) == g_alt_modifier)
+    texts = g_alt_text;
+  else
     return;
 
   // The F-key handler's guards, in its order, so a chord works exactly where F1 would.
@@ -242,10 +242,8 @@ static void __cdecl pad_chat_frame(BYTE* panel) {
   else if (pressed & PAD_RIGHT) index = 1;
   else if (pressed & PAD_DOWN)  index = 2;
   else                          index = 3;
-  if (use_slots)
-    ((use_shortcut_fn)ADDR_USE_SHORTCUT)(12 + index);
-  else if (g_text[index].type)
-    ((send_shortcut_fn)ADDR_SEND_SHORTCUT)(&g_text[index]);
+  if (texts[index].type)
+    ((send_shortcut_fn)ADDR_SEND_SHORTCUT)(&texts[index]);
 }
 
 // Replaces `call handle_chat_shortcuts` (ecx = the UI panel). Calls the original first, so the
