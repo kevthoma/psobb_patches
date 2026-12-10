@@ -6,7 +6,7 @@
 // Button Config only stores 4 axes and 13 buttons, and none of those is a chat action. Shortcuts
 // 13-16 cannot be sent by anything at all.
 //
-// This plugin adds a chord: hold the modifier (default LB) and press a D-pad direction to send
+// This plugin adds a chord: hold the modifier (default RB) and press a D-pad direction to send
 //   Up = shortcut 13, Right = 14, Down = 15, Left = 16.
 // Text shortcuts go out as ordinary chat, so a shortcut holding a server command ($openbank, $save,
 // ...) runs that command -- which is what makes server chat commands usable on a pad.
@@ -30,7 +30,7 @@
 //
 // widescreen.cfg (next to psobb.exe), read once at startup:
 //   PadChat         = 1      0 turns the chord off (the hook stays in place and does nothing)
-//   PadChatModifier = 0x10   pad bit(s) to hold; all of them must be held. 0x10 = LB.
+//   PadChatModifier = 0x20   pad bit(s) to hold; all of them must be held. 0x20 = RB, 0x10 = LB.
 
 #define WINVER 0x0501
 #define _WIN32_WINNT 0x0501
@@ -66,7 +66,7 @@ typedef void* (__cdecl *get_player_fn)(DWORD client_id);
 typedef void  (__cdecl *use_shortcut_fn)(int index);
 
 static int   g_enabled = 1;
-static DWORD g_modifier = 0x10;           // LB
+static DWORD g_modifier = 0x20;           // RB (easier to reach than LB, per play-test)
 static DWORD g_prev_held = 0;
 
 // ---------------------------------------------------------------------------

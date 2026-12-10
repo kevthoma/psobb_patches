@@ -309,7 +309,7 @@ jobs:
           if-no-files-found: error
 
   padchat:
-    # ASI plugin: send chat shortcuts 13-16 from the pad (hold LB + D-pad), GameCube-style. It
+    # ASI plugin: send chat shortcuts 13-16 from the pad (hold RB + D-pad), GameCube-style. It
     # retargets the client's per-frame call to its F-key shortcut handler and calls through to it.
     # Guarded at runtime by the exact bytes it replaces, so what CI protects is that it still
     # compiles. 32-bit, same as the client.
