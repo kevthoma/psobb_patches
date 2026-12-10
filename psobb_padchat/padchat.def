@@ -1,0 +1,4 @@
+LIBRARY padchat
+EXPORTS
+
+load
