@@ -225,3 +225,31 @@ defaults (Prev/Next Page on the shoulders), hence left trigger as the default.
 Input comes from **XInput**, read directly, not from the game's own controller state. PSOBB's DirectInput device is opened `DISCL_EXCLUSIVE` so it cannot be shared, and the client's `DIJOYSTATE2` buffer turns out to be the Pad Button Config screen's binding-capture buffer — refreshed only while that screen is open, then frozen at its last value. Since this install ships Xidi (which exists to present an XInput pad to a DirectInput game), the physical controller is an XInput device by construction.
 
 With no controller attached the plugin does nothing: XInput reports connection state explicitly, so "no pad" and "pad at rest" are different answers.
+
+## PadChat
+
+Send chat shortcuts from the pad, the way PSO GameCube did. Hold **RB** and press a D-pad direction:
+
+| Chord | Shortcut | Corellia default |
+|---|---|---|
+| RB + Up | 13 | `$openbank` |
+| RB + Right | 14 | `$what` |
+| RB + Down | 15 | `$bank toggle` |
+| RB + Left | 16 | `$killcount` |
+
+Blue Burst's pad cannot send chat shortcuts at all (its Pad Button Config has no chat action), and
+nothing sends shortcuts 13-16 — F1-F12 cover 1-12. Text shortcuts go out as ordinary chat, so a
+shortcut holding a server command runs it: this is how pad-only and Steam Deck players reach chat
+commands. The defaults come from the server (newserv `BBDefaultChatShortcuts`), which fills only
+*empty* slots; players can change any slot on the main menu's Shortcut screen, including to a Word
+Select phrase or a Symbol Chat.
+
+The chord runs right after the client's own F-key handler and passes the same checks (no menu, no
+chat window, a local player), stands down while the Start menu is open, and goes through the
+client's chat cooldown. Buttons are read from the client's own decoded pad, so any pad the game can
+use works, DualSense included.
+
+| Setting (`widescreen.cfg`) | Default | |
+|---|---|---|
+| `PadChat` | `1` | `0` turns the chord off |
+| `PadChatModifier` | `0x20` | pad bit(s) to hold: `0x20` RB, `0x10` LB, `0x100` Back |
