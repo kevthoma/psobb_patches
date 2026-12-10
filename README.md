@@ -237,6 +237,17 @@ Send chat shortcuts from the pad, the way PSO GameCube did. Hold **RB** and pres
 | RB + Down | 15 | `$bank toggle` |
 | RB + Left | 16 | `$killcount` |
 
+A second chord, **LB** + D-pad, sends fixed text from `widescreen.cfg` instead of a shortcut slot
+(all 16 slots are already taken by F1-F12 and the RB chord):
+
+| Chord | Corellia default |
+|---|---|
+| LB + Up | `$openshop` (the tool shop, anywhere in a game) |
+| LB + Down | `$opentekker` (the tekker, anywhere in a game) |
+| LB + Left / Right | unset |
+
+If both modifiers are held, the RB chord wins.
+
 Blue Burst's pad cannot send chat shortcuts at all (its Pad Button Config has no chat action), and
 nothing sends shortcuts 13-16 — F1-F12 cover 1-12. Text shortcuts go out as ordinary chat, so a
 shortcut holding a server command runs it: this is how pad-only and Steam Deck players reach chat
@@ -253,3 +264,5 @@ use works, DualSense included.
 |---|---|---|
 | `PadChat` | `1` | `0` turns the chord off |
 | `PadChatModifier` | `0x20` | pad bit(s) to hold: `0x20` RB, `0x10` LB, `0x100` Back |
+| `PadChatTextModifier` | `0x10` | the text chord's modifier; `0` turns it off |
+| `PadChatTextUp`, `PadChatTextRight`, `PadChatTextDown`, `PadChatTextLeft` | `$openshop`, empty, `$opentekker`, empty | text to send (ASCII, up to 79 characters); empty sends nothing |
