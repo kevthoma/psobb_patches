@@ -226,34 +226,10 @@ Input comes from **XInput**, read directly, not from the game's own controller s
 
 With no controller attached the plugin does nothing: XInput reports connection state explicitly, so "no pad" and "pad at rest" are different answers.
 
-## PadChat
+## PadChat (retired)
 
-Send chat from the pad, the way PSO GameCube did. Hold **RB** and press a D-pad direction:
-
-| Chord | Sends (Corellia default) |
-|---|---|
-| RB + Up | `$openbank`: the bank, anywhere in a game |
-| RB + Right | `$opentekker`: the tekker, anywhere in a game |
-| RB + Down | `$bank toggle`: switch between the shared bank and your own |
-| RB + Left | `$openshop`: the tool shop, anywhere in a game |
-
-A second chord, **LB** + D-pad, is wired up but sends nothing by default.
-
-Blue Burst's pad cannot send chat at all (its Pad Button Config has no chat action, and its only
-text input is Word Select), so server chat commands were keyboard-only. The text is sent as
-ordinary chat, so a command in it runs. It is set in `widescreen.cfg`, not in the character's chat
-shortcuts, which are left alone (F1-F12 send shortcuts 1-12 as before). An earlier version sent
-shortcuts 13-16 from the RB chord; that tied the pad to those slots.
-
-The chord runs right after the client's own F-key handler and passes the same checks (no menu, no
-chat window, a local player), stands down while the Start menu is open, and goes through the
-client's chat cooldown. Buttons are read from the client's own decoded pad, so any pad the game can
-use works, DualSense and Steam Deck included.
-
-| Setting (`widescreen.cfg`) | Default | |
-|---|---|---|
-| `PadChat` | `1` | `0` turns both chords off |
-| `PadChatModifier` | `0x20` | first chord's pad bit(s): `0x20` RB, `0x10` LB, `0x100` Back |
-| `PadChatUp`, `PadChatRight`, `PadChatDown`, `PadChatLeft` | see the table above | text to send (ASCII, up to 79 characters); empty sends nothing |
-| `PadChatAltModifier` | `0x10` | second chord's pad bit(s); `0` turns it off |
-| `PadChatAltUp`, `PadChatAltRight`, `PadChatAltDown`, `PadChatAltLeft` | empty | as above |
+`padchat.asi` does nothing since 17 December 2026. RB + D-pad chat commands are now the server-sent
+**Input shortcuts** patch (`InputShortcuts.s` in the newserv fork), which also has a keyboard chord
+(Ctrl + arrow keys) and can be switched on and off in the Patches menu. The empty plugin still ships
+because the patch server cannot delete the working copy that existing installs have. The `PadChat*`
+settings in `widescreen.cfg` are no longer read.
